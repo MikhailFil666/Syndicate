@@ -1,0 +1,7 @@
+[build]
+  publish = "site"
+
+[[redirects]]
+  from = "/nearest.json"
+  to = "https://raw.githubusercontent.com/MikhailFil666/Syndicate/schedule/nearest.json"
+  status = 200
