@@ -23,14 +23,16 @@ function render(){
   if(!row.children.length)row.textContent='Расписание в Slotter'
  }
 }
-function refresh(){
+async function refresh(){
  render()
  if(demo||document.hidden)return
- const script=document.createElement('script')
- script.src='data/nearest.js?t='+Date.now()
- script.onload=script.onerror=()=>{script.remove();render()}
- document.head.append(script)
+ try{
+  const response=await fetch('/nearest.json',{cache:'no-store',signal:AbortSignal.timeout(10000)})
+  if(!response.ok)return
+  window.nearest=await response.json()
+ }catch{return}
+ render()
 }
-render()
-setInterval(refresh,60000)
+refresh()
+setInterval(refresh,300000)
 document.addEventListener('visibilitychange',refresh)
