@@ -1,0 +1,49 @@
+name: Slotter
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/slots.cjs', '.github/workflows/slots.yml']
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+permissions:
+  contents: write
+concurrency: slotter
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          npm install --no-save playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Read public calendars
+        id: read
+        continue-on-error: true
+        run: |
+          mkdir data
+          curl -fsSL --max-time 10 https://raw.githubusercontent.com/MikhailFil666/Syndicate/schedule/nearest.json -o previous.json || echo '{}' > previous.json
+          node -e "require('fs').writeFileSync('data/nearest.js','window.nearest='+JSON.stringify(require('./previous.json')))"
+          node scripts/slots.cjs
+      - name: Publish schedule only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir output
+          node -e "const fs=require('fs'),d=JSON.parse(fs.readFileSync('data/nearest.js','utf8').split('=')[1]); if(!Object.values(d).some(x=>Date.now()-x.at<300000))process.exit(1); fs.writeFileSync('output/nearest.json',JSON.stringify(d))"
+          cd output
+          git init -b schedule
+          gh auth setup-git
+          git remote add origin https://github.com/MikhailFil666/Syndicate.git
+          if git ls-remote --heads origin schedule | grep -q schedule; then
+            git fetch --depth=1 origin schedule
+            git reset --soft FETCH_HEAD
+          fi
+          git add nearest.json
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Update schedule [skip ci]"
+          git push origin HEAD:schedule
+      - if: steps.read.outcome == 'failure'
+        run: exit 1
