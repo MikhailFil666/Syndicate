@@ -1,0 +1,22 @@
+services:
+  web:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./site:/srv:ro
+      - schedule:/srv/data:ro
+      - caddy_data:/data
+  collector:
+    build: .
+    restart: unless-stopped
+    init: true
+    shm_size: 512mb
+    volumes:
+      - schedule:/app/data
+volumes:
+  schedule:
+  caddy_data:

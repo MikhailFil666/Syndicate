@@ -1,0 +1,6 @@
+barber-perm.ru {
+    root * /srv
+    header /data/* Cache-Control "no-store"
+    encode gzip
+    file_server
+}
