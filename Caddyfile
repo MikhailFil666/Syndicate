@@ -1,5 +1,7 @@
 barber-perm.ru {
     root * /srv
+    @schedule path /nearest.json
+    rewrite @schedule /data/nearest.json
     header /data/* Cache-Control "no-store"
     encode gzip
     file_server
