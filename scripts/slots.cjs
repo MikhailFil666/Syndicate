@@ -6,7 +6,10 @@ async function read(browser,slug){
  const page=await browser.newPage()
  try{
   await page.goto('https://slotter.app/'+slug,{waitUntil:'commit',timeout:45000})
-  await page.waitForFunction(()=>/Ближайшее свободное время[\s\S]*?\d+:\d+/.test(document.body.innerText),null,{timeout:50000})
+  await page.waitForFunction(() => {
+   const [, schedule] = document.body?.innerText.split('Ближайшее свободное время') ?? []
+   return /\d{2}\.\d{2}\s+\d{2}:\d{2}/.test(schedule?.split('Услуги')[0] ?? '')
+  }, null, {timeout:50000})
   const block=(await page.locator('body').innerText()).split('Ближайшее свободное время')[1].split('Услуги')[0]
   const at=Date.now(),today=new Date(at).toLocaleDateString('sv-SE',{timeZone:zone})
   const days=[]
